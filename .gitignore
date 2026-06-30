@@ -1,0 +1,119 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+pip-wheel-metadata/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual Environment
+venv/
+ENV/
+env/
+.venv
+
+# Django
+*.log
+local_settings.py
+db.sqlite3
+db.sqlite3-journal
+/media
+/static
+/staticfiles
+*.pot
+
+# Environment variables
+.env
+.env.local
+.env.production
+.env.prod
+envs/.env.local
+envs/.env.prod
+envs/
+
+# IDE
+.vscode/
+.idea/
+*.iml
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Testing
+.coverage
+htmlcov/
+.pytest_cache/
+.tox/
+.hypothesis/
+
+# mypy
+.mypy_cache/
+.dmypy.json
+dmypy.json
+
+# ruff
+.ruff_cache/
+
+# Celery
+celerybeat-schedule*
+celerybeat.pid
+celerybeat-schedule.db
+
+# Database
+*.sqlite3
+
+# uv
+.uv/
+
+# Docker
+*.log
+
+.ai/
+
+
+
+# AI 태깅 리포트 (생성 산출물)
+reports/
+
+# 로컬 Docker override (Windows 환경 전용)
+infrastructure/docker/docker-compose.override.yml
+
+# OMC runtime state
+.omc/
+.omc/state/
+.omc/sessions/
+.omc/artifacts/
+
+# place 데이터 덤프(바이너리, 공유는 별도 전달)
+dumps/
+
+.claude/
+
+logs/*.log
+logs/*.log.*
+
+.claude/plan.md
+
+agent.local.md
+scratch*.py
+
+# 로컬 테스트 전용 — 하드코딩된 키 포함, 커밋 금지
+test_frontend/
