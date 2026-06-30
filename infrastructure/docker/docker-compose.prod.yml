@@ -1,36 +1,51 @@
 services:
+  nginx:
+    image: nginx:alpine
+    container_name: jigeum-nginx-prod
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ../../infrastructure/nginx/nginx.prod.conf:/etc/nginx/conf.d/default.conf:ro
+      - static_volume:/app/staticfiles:ro
+      - media_volume:/app/media:ro
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+    depends_on:
+      - web
+    restart: always
+    networks:
+      - jigeum_network
+
   db:
     image: pgvector/pgvector:pg16
-    container_name: travel-maker-db-prod
+    container_name: jigeum-db-prod
     env_file:
       - ../../envs/.env.prod
     environment:
-      POSTGRES_DB: ${DB_NAME:-travel_maker_db}
-      POSTGRES_USER: ${DB_USER:-travel_maker_user}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-travel_maker_password}
+      POSTGRES_DB: ${DB_NAME:-jigeum_db}
+      POSTGRES_USER: ${DB_USER:-jigeum_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-jigeum_password}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     restart: always
     networks:
-      - travel_maker_network
+      - jigeum_network
 
   redis:
     image: redis:7-alpine
-    container_name: travel-maker-redis-prod
+    container_name: jigeum-redis-prod
     restart: always
     networks:
-      - travel_maker_network
+      - jigeum_network
 
   web:
-    image: mashiro2465/travel-maker-web:latest
-    container_name: travel-maker-web-prod
+    image: jaehee2503/jigeum-web:latest
+    container_name: jigeum-web-prod
     command: uv run gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 2 --timeout 120 --max-requests 1000 --max-requests-jitter 100
     volumes:
       - static_volume:/app/staticfiles
       - media_volume:/app/media
       - ../../logs:/app/logs
-    ports:
-      - "8000:8000"
     env_file:
       - ../../envs/.env.prod
     environment:
@@ -40,11 +55,11 @@ services:
       - redis
     restart: always
     networks:
-      - travel_maker_network
+      - jigeum_network
 
   celery_worker:
-    image: mashiro2465/travel-maker-celery-worker:latest
-    container_name: travel-maker-celery-worker-prod
+    image: jaehee2503/jigeum-celery-worker:latest
+    container_name: jigeum-celery-worker-prod
     command: >
       sh -c "sleep 10 &&
              uv run celery -A config worker --loglevel=info -E"
@@ -59,11 +74,11 @@ services:
       - redis
     restart: always
     networks:
-      - travel_maker_network
+      - jigeum_network
 
   celery_beat:
-    image: mashiro2465/travel-maker-celery-beat:latest
-    container_name: travel-maker-celery-beat-prod
+    image: jaehee2503/jigeum-celery-beat:latest
+    container_name: jigeum-celery-beat-prod
     command: >
       sh -c "sleep 10 &&
              uv run celery -A config beat --loglevel=info"
@@ -78,11 +93,11 @@ services:
       - redis
     restart: always
     networks:
-      - travel_maker_network
+      - jigeum_network
 
   flower:
-    image: mashiro2465/travel-maker-flower:latest
-    container_name: travel-maker-flower-prod
+    image: jaehee2503/jigeum-flower:latest
+    container_name: jigeum-flower-prod
     entrypoint: []
     command: sh -c "uv run celery -A config flower --port=5555 --basic_auth=$$FLOWER_BASIC_AUTH"
     ports:
@@ -95,7 +110,7 @@ services:
       - redis
     restart: always
     networks:
-      - travel_maker_network
+      - jigeum_network
 
 volumes:
   postgres_data:
@@ -103,5 +118,5 @@ volumes:
   media_volume:
 
 networks:
-  travel_maker_network:
+  jigeum_network:
     driver: bridge

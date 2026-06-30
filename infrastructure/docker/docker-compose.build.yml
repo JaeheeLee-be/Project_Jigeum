@@ -3,22 +3,22 @@ services:
     build:
       context: ../..
       dockerfile: infrastructure/docker/Dockerfile
-    image: mashiro2465/travel-maker-web:latest
+    image: jaehee2503/jigeum-web:${DOCKER_TAG:-latest}
 
   celery_worker:
     build:
       context: ../..
       dockerfile: infrastructure/docker/Dockerfile
-    image: mashiro2465/travel-maker-celery-worker:latest
+    image: jaehee2503/jigeum-celery-worker:${DOCKER_TAG:-latest}
 
   celery_beat:
     build:
       context: ../..
       dockerfile: infrastructure/docker/Dockerfile
-    image: mashiro2465/travel-maker-celery-beat:latest
+    image: jaehee2503/jigeum-celery-beat:${DOCKER_TAG:-latest}
 
   flower:
     build:
       context: ../..
       dockerfile: infrastructure/docker/Dockerfile
-    image: mashiro2465/travel-maker-flower:latest
+    image: jaehee2503/jigeum-flower:${DOCKER_TAG:-latest}
