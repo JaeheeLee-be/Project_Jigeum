@@ -1,10 +1,6 @@
-# Travel Maker Backend
+# 지금 (Jigeum) Backend
 
-AI 기반 여행지 추천 플랫폼의 백엔드 서버입니다. 사용자의 여행 성향 퀴즈 결과와 행동 데이터를 바탕으로 개인화된 장소를 추천하고, 여행 경로 계획부터 공유까지 지원합니다.
-
-- **서비스**: https://www.travel-maker.site/
-- **API 문서 (Swagger)**: https://api.travel-maker.site/api/docs/
-- **관리자**: https://api.travel-maker.site/admin/
+여행지를 직접 검색하고, 성향 테스트로 맞춤 장소를 추천받고, 나만의 경로를 만들어 공유하는 여행 플랫폼의 백엔드 서버입니다. 다른 사람의 경로를 가져와 수정하거나, AI 챗봇으로 장소 추천과 경로 제안을 받을 수 있습니다.
 
 ---
 
@@ -64,9 +60,23 @@ S3 (행동 데이터 임계값 도달)
 
 ### 경로(Route) 계획
 
-- 최대 5일 일정, 일차당 최대 5곳 장소 구성
+- 최대 3일 일정, 일차당 최대 5곳 장소 구성
 - 지역 태그 및 테마 태그로 경로 분류
 - 경로 좋아요 기능
+
+### 경로 Fork (다른 사람 경로 가져오기)
+
+마음에 드는 경로를 내 것으로 가져와 원하는 대로 수정하고 저장합니다.
+
+- 원본 경로와 완전히 독립적으로 관리 (원본 삭제 영향 없음)
+- 포크 출처 표시 ("OOO님의 경로를 참고했어요")
+
+### 챗봇 여행 어시스턴트
+
+AI 챗봇을 통해 장소 추천과 경로 제안을 대화형으로 받습니다.
+
+- **장소 Q&A**: "제주도 자연 위주 명소 있어?" → 실제 Place DB 기반 응답
+- **경로 추천 대화**: 선호 지역·테마를 물어보고 맞춤 경로 제안
 
 ### 소셜 & 커뮤니티
 
@@ -131,9 +141,10 @@ apps/
 ├── place/         Place, PlaceFeature (벡터), Tag, PlaceInfo
 ├── review/        Review (유저×장소 1건)
 ├── bookmark/      Bookmark
-├── route/         Route, RouteDay, RouteDayPlace, RouteLike
+├── route/         Route, RouteDay, RouteDayPlace, RouteLike (Fork 포함)
 ├── travel_quiz/   TravelType, UserTestResult
-└── share/         공유 URL 생성
+├── share/         공유 URL 생성
+└── chatbot/       여행 어시스턴트 (장소 Q&A, 경로 추천 대화)
 ```
 
 ### 추천 파이프라인
@@ -182,10 +193,7 @@ HTTP 상태 코드는 표준 코드를 따릅니다 (400 Bad Request, 401 Unauth
 
 ## API 문서
 
-- **Swagger UI**: https://api.travel-maker.site/api/docs/
-- **ReDoc**: https://api.travel-maker.site/api/redoc/
-
-로컬 개발 환경에서는 `/api/docs/`, `/api/redoc/`에서 확인할 수 있습니다.
+로컬 또는 Dev 서버 실행 후 `/api/docs/` (Swagger), `/api/redoc/` (ReDoc)에서 확인할 수 있습니다.
 
 ### 주요 엔드포인트
 
@@ -211,30 +219,28 @@ HTTP 상태 코드는 표준 코드를 따릅니다 (400 Bad Request, 401 Unauth
 
 ## 배포 구조
 
-`main` 브랜치에 push되면 GitHub Actions가 자동으로 빌드·배포합니다.
+브랜치에 따라 Dev/Prod 서버로 분리 배포됩니다.
 
 ```
+dev 브랜치 push  → Dev 서버 자동 배포  (프론트 연동·개발 검증용)
+main 브랜치 push → Prod 서버 자동 배포 (실서비스)
+
 GitHub Actions
-  ├─ Docker Hub에 이미지 빌드 & 푸시
-  │    ├─ travel-maker-web        (gunicorn)
-  │    ├─ travel-maker-celery-worker
-  │    ├─ travel-maker-celery-beat
-  │    └─ travel-maker-flower
+  ├─ Docker Hub에 이미지 빌드 & 푸시 (jaehee2503/jigeum-*)
   └─ EC2 SSH 접속 → docker compose pull → up -d → migrate → healthcheck
 ```
 
-프로덕션 컨테이너 구성 (`infrastructure/docker/docker-compose.prod.yml`):
+컨테이너 구성 (`infrastructure/docker/docker-compose.prod.yml`):
 
 | 컨테이너 | 역할 |
 |---|---|
-| `web` | gunicorn (workers=2, port 8000) |
+| `nginx` | 리버스 프록시 + 정적 파일 서빙 (컨테이너로 관리) |
+| `web` | Gunicorn (Django) |
 | `celery_worker` | 비동기 태스크 처리 (이미지 업로드, 행동 벡터 갱신 등) |
 | `celery_beat` | 주기적 예약 태스크 실행 |
 | `flower` | Celery 태스크 모니터링 (port 5555, Basic Auth) |
 | `db` | pgvector/pgvector:pg16 |
 | `redis` | 캐시 & 메시지 브로커 |
-
-정적 파일은 Nginx가 서빙하며, 배포 시 컨테이너에서 호스트 `/var/www/`로 복사됩니다.
 
 ---
 
@@ -244,7 +250,7 @@ GitHub Actions
 |---|---|---|
 | `ci-lint.yml` | PR, `main`/`dev` push | Ruff 린트 + mypy 타입 검사 |
 | `ci-test.yml` | PR, `main`/`dev` push | pytest (PostgreSQL + Redis 서비스 컨테이너) |
-| `deploy.yml` | `main` push | Docker Hub 빌드 → EC2 배포 |
+| `deploy.yml` | `main`/`dev` push | Docker Hub 빌드 → 각 EC2 배포 (main→Prod, dev→Dev) |
 
 ---
 
